@@ -123,6 +123,14 @@ More are listed in [#23 (Windows)](https://github.com/robbietilton/Compositor/is
 
 Open `Compositor.xcodeproj` and run the **Compositor** scheme.
 
+To build a Universal (`x86_64` + `arm64`) DMG installer locally without an Apple Developer certificate:
+
+```sh
+scripts/build-dmg.sh --build
+```
+
+The resulting image is written to `dist/Compositor-<version>-Universal.dmg`.
+
 ## Releasing
 
 `scripts/release.sh` builds a Release version, signs it with Developer ID, notarizes and staples it, and packages it into `dist/Compositor-<version>.dmg`.

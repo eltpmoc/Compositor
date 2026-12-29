@@ -67,6 +67,9 @@
 // files without intrinsics, allowing the corresponding Init() to be called.
 // Files containing intrinsics will need to be built targeting the instruction
 // set so should succeed on one of the earlier tests.
+// Compositor vendors libwebp's portable C and NEON DSP sources (not the x86
+// SSE2/SSE4.1/AVX2 files), so x86 builds stay on the portable C paths.
+#if 0
 #if (defined(__SSE2__) || defined(WEBP_MSC_SSE2)) && \
     (!defined(HAVE_CONFIG_H) || defined(WEBP_HAVE_SSE2))
 #define WEBP_USE_SSE2
@@ -92,6 +95,7 @@
 
 #if defined(WEBP_USE_AVX2) && !defined(WEBP_HAVE_AVX2)
 #define WEBP_HAVE_AVX2
+#endif
 #endif
 
 #undef WEBP_MSC_AVX2

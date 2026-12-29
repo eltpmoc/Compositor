@@ -70,10 +70,15 @@ struct AdjustmentCacheTests {
         let image = try #require(canvas.gpuFrame(size: CGSize(width: 1000, height: 680)))
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: 1000, height: 680, mipmapped: false)
         descriptor.usage = [.shaderRead, .shaderWrite]
+        descriptor.storageMode = renderer.device.hasUnifiedMemory ? .shared : .managed
         let texture = try #require(renderer.device.makeTexture(descriptor: descriptor))
         let command = try #require(renderer.queue.makeCommandBuffer())
         renderer.context.render(image, to: texture, commandBuffer: command, bounds: CGRect(x: 0, y: 0, width: 1000, height: 680),
                                 colorSpace: renderer.space)
+        if texture.storageMode == .managed, let blit = command.makeBlitCommandEncoder() {
+            blit.synchronize(resource: texture)
+            blit.endEncoding()
+        }
         command.commit()
         command.waitUntilCompleted()
         var bytes = [UInt8](repeating: 0, count: 1000 * 680 * 4)

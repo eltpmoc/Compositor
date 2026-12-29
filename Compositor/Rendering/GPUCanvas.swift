@@ -209,7 +209,7 @@ import QuartzCore
             else { return false }
             let w = Int(bounds.width), h = Int(bounds.height)
             let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: texture.pixelFormat, width: w, height: h, mipmapped: false)
-            descriptor.storageMode = .shared
+            descriptor.storageMode = renderer.device.hasUnifiedMemory ? .shared : .managed
             guard let staging = renderer.device.makeTexture(descriptor: descriptor) else { return false }
             let bytes = mask ? 1 : 4
             let offset = Int(bounds.minY - rect.minY.rounded()) * pixels.bytesPerRow + Int(bounds.minX - rect.minX.rounded()) * bytes
@@ -272,7 +272,7 @@ import QuartzCore
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format ?? (mask ? .r8Unorm : .rgba8Unorm),
                                                                   width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderRead, .shaderWrite]
-        descriptor.storageMode = .shared
+        descriptor.storageMode = device.hasUnifiedMemory ? .shared : .managed
         // Compressed by the GPU, a texture with tiles copied into it now and then showed a block of solid magenta where a
         // brush had painted.
         descriptor.allowGPUOptimizedContents = false

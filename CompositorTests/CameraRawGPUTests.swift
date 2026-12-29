@@ -1,3 +1,4 @@
+import Accelerate
 import AppKit
 import Metal
 import Testing
@@ -179,12 +180,20 @@ struct CameraRawGPUTests {
         _ = try #require(MetalCameraRawLookup.shared)
         let width = 1024, height = 1024
         let context = try DeepLayer.context(width: width, height: height, hdr: true)
-        let pixels = try #require(context.data).assumingMemoryBound(to: Float16.self)
+        let destination = try #require(context.data)
+        var floats = [Float](repeating: 0, count: width * height * 4)
         for index in 0..<(width * height) {
-            pixels[index * 4] = Float16(Float(index % 1024) / 256)
-            pixels[index * 4 + 1] = Float16(Float(index % 512) / 256)
-            pixels[index * 4 + 2] = Float16(0.3)
-            pixels[index * 4 + 3] = 1
+            floats[index * 4] = Float(index % 1024) / 256
+            floats[index * 4 + 1] = Float(index % 512) / 256
+            floats[index * 4 + 2] = 0.3
+            floats[index * 4 + 3] = 1
+        }
+        floats.withUnsafeMutableBytes { raw in
+            var source = vImage_Buffer(data: raw.baseAddress, height: vImagePixelCount(height),
+                                       width: vImagePixelCount(width * 4), rowBytes: width * 4 * MemoryLayout<Float>.stride)
+            var target = vImage_Buffer(data: destination, height: vImagePixelCount(height),
+                                       width: vImagePixelCount(width * 4), rowBytes: context.bytesPerRow)
+            vImageConvert_PlanarFtoPlanar16F(&source, &target, vImage_Flags(kvImageNoFlags))
         }
         let hdr = try #require(context.makeImage())
         var settings = FilterSettings()

@@ -166,9 +166,10 @@ actor ImageImporter {
             let orientation = (properties[kCGImagePropertyOrientation] as? Int32) ?? 1
             let oriented = CIImage(cgImage: decoded).oriented(forExifOrientation: orientation)
             // Floats (EXR, Radiance HDR, float TIFF): an HDR layer when they go brighter than white, kept so as half
-            // floats in extended sRGB (`DeepLayer.wideAsset`); otherwise a 16-bit layer.
+            // floats in extended sRGB (`DeepLayer.wideAsset`); otherwise a 16-bit layer. Rendered at full float first
+            // so discrete GPUs that truncate f32->f16 toward zero don't knock opaque alpha (0.99999994) below 1.0.
             if decoded.bitmapInfo.contains(.floatComponents) {
-                guard let pixels = wideContext.createCGImage(oriented, from: oriented.extent, format: .RGBAh,
+                guard let pixels = wideContext.createCGImage(oriented, from: oriented.extent, format: .RGBAf,
                                                              colorSpace: DeepLayer.hdrSpace) else { throw ImageImportError.unreadable }
                 return try DeepLayer.wideAsset(pixels, name: url.deletingPathExtension().lastPathComponent)
             }

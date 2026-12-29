@@ -35,7 +35,7 @@ import Metal
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: pixels.width,
                                                                   height: pixels.height, mipmapped: false)
         descriptor.usage = [.shaderRead, .shaderWrite]
-        descriptor.storageMode = .shared
+        descriptor.storageMode = renderer.device.hasUnifiedMemory ? .shared : .managed
         guard let texture = renderer.device.makeTexture(descriptor: descriptor) else { return nil }
         // Top-left rows, as the document's: a point's row is its y.
         texture.replace(region: MTLRegionMake2D(0, 0, pixels.width, pixels.height), mipmapLevel: 0,
@@ -55,6 +55,13 @@ import Metal
     /// (top-left rows) when given, for pixels that already hold everything outside it.
     func read(into pixels: CGContext, region: CGRect? = nil) {
         commit()
+        if texture.storageMode == .managed, let sync = renderer.queue.makeCommandBuffer(),
+           let blit = sync.makeBlitCommandEncoder() {
+            blit.synchronize(resource: texture)
+            blit.endEncoding()
+            sync.commit()
+            last = sync
+        }
         last?.waitUntilCompleted()
         guard let data = pixels.data else { return }
         let bounds = CGRect(x: 0, y: 0, width: width, height: height)
@@ -172,7 +179,8 @@ import Metal
     }
 
     static let pipelines: [String: MTLComputePipelineState]? = {
-        guard let device = MTLCreateSystemDefaultDevice(), let library = try? device.makeLibrary(source: source, options: nil)
+        guard let device = MTLCreateSystemDefaultDevice(), device.readWriteTextureSupport == .tier2,
+              let library = try? device.makeLibrary(source: source, options: nil)
         else { return nil }
         var result: [String: MTLComputePipelineState] = [:]
         for name in ["warp_pick_up", "warp_smudge", "warp_copy", "warp_clear", "warp_push"] {

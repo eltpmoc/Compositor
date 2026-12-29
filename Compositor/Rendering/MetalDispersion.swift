@@ -72,7 +72,7 @@ nonisolated final class MetalDispersion: @unchecked Sendable {
         let width = pixels.width, height = pixels.height
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderRead, .shaderWrite]
-        descriptor.storageMode = .shared
+        descriptor.storageMode = device.hasUnifiedMemory ? .shared : .managed
         guard let source = device.makeTexture(descriptor: descriptor), let destination = device.makeTexture(descriptor: descriptor),
               let command = queue.makeCommandBuffer(), let encoder = command.makeComputeCommandEncoder()
         else { throw ExportError.render }
@@ -96,6 +96,10 @@ nonisolated final class MetalDispersion: @unchecked Sendable {
             encode(streaks, into: destination, last, pipeline: spectrum, with: second)
         } else {
             encode(source, into: destination, parameters, with: encoder)
+        }
+        if destination.storageMode == .managed, let blit = command.makeBlitCommandEncoder() {
+            blit.synchronize(resource: destination)
+            blit.endEncoding()
         }
         command.commit()
         command.waitUntilCompleted()

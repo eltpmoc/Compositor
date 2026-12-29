@@ -2,6 +2,9 @@
 
 # Compositor
 
+> [!NOTE]
+> This is an unofficial fork of [robbietilton/Compositor](https://github.com/robbietilton/Compositor) adapted for **macOS Tahoe 26.7.x** as a Universal binary (`x86_64` + `arm64`), with support for Intel/x86_64 Macs and discrete Metal GPUs (non-unified memory). All credit for the original application goes to Robbie Tilton and Wonder Assembly LLC under the [MIT License](LICENSE).
+
 Adobe Photoshop costs too much and tools like GIMP don’t feel familiar enough for me to stay in flow. That’s why I built Compositor.
 
 The goal was to create a full-featured image editor that is completely free and open source. I used to use Photoshop for compositing and post-processing, so Compositor is built around that workflow - with the tools needed to create a pixel-perfect final image.
@@ -99,7 +102,7 @@ AI apps that speak MCP, such as ChatGPT, Claude and Claude Code, can work in Com
 
 ## Requirements
 
-- macOS 26.0 or later on a Mac with Apple silicon
+- macOS 26.0 or later (macOS Tahoe, including 26.7.x) on Apple silicon or Intel/x86_64 Macs (Universal)
 - Xcode 26 or later (to build from source)
 
 ## Translations
